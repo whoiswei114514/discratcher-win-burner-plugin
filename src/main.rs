@@ -166,7 +166,7 @@ fn main() {
             let cancel = Arc::new(AtomicBool::new(false));
             spawn_cancel_listener(cancel.clone());
             let res = drive::erase(&drive_id, &cancel, &mut |p| {
-                emit_progress(p.fraction.unwrap_or(0.0), &p.detail);
+                emit_progress((p.percent.unwrap_or(0.0) / 100.0).clamp(0.0, 1.0), &p.message);
             });
             if let Err(e) = res {
                 eprintln!("{e}");

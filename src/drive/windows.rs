@@ -1265,7 +1265,7 @@ fn burn_dvdr_dao(
         }
     }
 
-    let mut lock = DaoTrayLock(&mut d);
+    let lock = DaoTrayLock(&mut d);
     let _ = lock.0.exec(&mmc::prevent_medium_removal(true), None);
     let _ = lock.0.exec(&mmc::sync_cache(false), None);
 
