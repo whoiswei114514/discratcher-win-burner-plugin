@@ -1,0 +1,38 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+      - name: Test and build release binary
+        run: |
+          cargo test --release
+          cargo build --release
+      - name: Package plugin zip
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $stage = "stage/discratcher-win-burner-plugin"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item -Force "target/release/discratcher-win-burner.exe" "$stage/discratcher-win-burner.exe"
+          Copy-Item -Force "discratcher-plugin.json" "$stage/discratcher-plugin.json"
+          Copy-Item -Force "README.md" "$stage/README.md"
+          Copy-Item -Force "LICENSE" "$stage/LICENSE"
+          $zip = "discratcher-win-burner-plugin-$tag-windows-x86_64.zip"
+          Compress-Archive -Path "$stage/*" -DestinationPath $zip -Force
+          "ZIP_PATH=$zip" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Upload release asset
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ env.ZIP_PATH }}
+          generate_release_notes: true
