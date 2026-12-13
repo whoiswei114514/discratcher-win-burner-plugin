@@ -23,7 +23,11 @@ enum Command {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct StatusOutput {
+    ok: bool,
     ready: bool,
+    addon_installed: bool,
+    detail: String,
+    detail_zh: String,
     summary: String,
     version: &'static str,
     platform: &'static str,
@@ -139,13 +143,23 @@ fn main() {
 
     match cmd {
         Command::Status => {
+            let ready = cfg!(target_os = "windows");
+            let msg = if ready {
+                "Windows Native SCSI SPTI Burner (ImgBurn-parity DVD-R DAO + IMAPI2 fallback)"
+            } else {
+                "discratcher-win-burner only runs on Windows"
+            };
             let out = StatusOutput {
-                ready: cfg!(target_os = "windows"),
-                summary: if cfg!(target_os = "windows") {
-                    "Windows Native SCSI SPTI Burner (ImgBurn-parity DVD-R DAO + IMAPI2 fallback)".into()
+                ok: ready,
+                ready,
+                addon_installed: ready,
+                detail: msg.into(),
+                detail_zh: if ready {
+                    "Windows 原生 SCSI SPTI 刻录后端就绪（DVD-R DAO + IMAPI2 回退）".into()
                 } else {
-                    "discratcher-win-burner only runs on Windows".into()
+                    "仅支持在 Windows 上运行".into()
                 },
+                summary: msg.into(),
                 version: env!("CARGO_PKG_VERSION"),
                 platform: std::env::consts::OS,
                 features: &[

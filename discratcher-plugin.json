@@ -1,42 +1,46 @@
 {
-  "schemaVersion": 1,
-  "id": "win-burner",
+  "apiVersion": 1,
+  "id": "discratcher-win-burner",
   "name": "Windows Native SCSI Burner",
+  "nameZh": "Windows 原生 SCSI 刻录后端",
   "version": "1.0.0",
-  "description": "Windows native SCSI SPTI DVD-R DAO burn backend with ImgBurn-parity speed verification, Test Write bit clearing, and 64 KiB SPTI transfers (with IMAPI2 fallback).",
+  "license": "GPL-3.0-or-later",
   "author": "whoiswei114514",
-  "homepage": "https://github.com/whoiswei114514/discratcher-win-burner-plugin",
-  "categories": ["burner", "windows"],
+  "repository": "https://github.com/whoiswei114514/discratcher-win-burner-plugin",
+  "description": "Windows native SCSI SPTI DVD-R DAO burn backend with ImgBurn-parity speed verification, Test Write bit clearing, and 64 KiB SPTI transfers (with IMAPI2 fallback).",
+  "descriptionZh": "Windows 原生 SCSI SPTI DVD-R DAO 刻录后端（对齐 ImgBurn 写速验证、清除 Test Write 与 64 KiB 传输，支持 IMAPI2 回退）。",
   "platforms": ["windows"],
   "capabilities": ["burnBackend", "customActions"],
   "actions": {
     "status": {
-      "command": ["${pluginDir}/discratcher-win-burner.exe", "status"],
-      "timeoutMs": 5000
+      "windows": ["${pluginDir}/discratcher-win-burner.exe", "status"]
     },
     "custom": [
       {
         "id": "list-drives",
         "label": "List Optical Drives (Fresh)",
-        "description": "Probe optical drives directly via SCSI/Windows handle.",
-        "command": ["${pluginDir}/discratcher-win-burner.exe", "drives"],
-        "timeoutMs": 10000
+        "labelZh": "刷新探测光驱",
+        "command": {
+          "windows": ["${pluginDir}/discratcher-win-burner.exe", "drives"]
+        }
       }
     ]
   },
   "burnBackend": {
     "priority": 100,
     "platforms": ["windows"],
-    "command": [
-      "${pluginDir}/discratcher-win-burner.exe",
-      "burn",
-      "--drive",
-      "${driveId}",
-      "--iso",
-      "${isoPath}",
-      "--speed",
-      "${speed}"
-    ],
+    "command": {
+      "windows": [
+        "${pluginDir}/discratcher-win-burner.exe",
+        "burn",
+        "--drive",
+        "${driveId}",
+        "--iso",
+        "${isoPath}",
+        "--speed",
+        "${speed}"
+      ]
+    },
     "verifyFlag": "--verify",
     "supportsVerify": true,
     "supportsSpeed": true,
