@@ -361,12 +361,14 @@ mod tests {
         assert_eq!(parse_hdiutil_line("PERCENT:3").unwrap().phase, BurnPhase::Write);
     }
 
+    #[cfg(unix)]
     #[test]
     fn reports_tool_failure_text() {
         let argv = ["sh", "-c", "echo boom 1>&2; exit 3"].map(String::from);
         assert_eq!(burn(&argv, &AtomicBool::new(false), &mut |_| {}).unwrap_err(), "刻录失败：boom");
     }
 
+    #[cfg(unix)]
     #[test]
     fn cancel_stops_the_tool_promptly() {
         let argv = ["sh", "-c", "echo PERCENT:10; exec sleep 30"].map(String::from);
