@@ -4,7 +4,7 @@
   "name": "Windows Native SCSI Burner",
   "nameZh": "Windows 原生 SCSI 刻录后端",
   "version": "1.0.0",
-  "license": "GPL-3.0-or-later",
+  "license": "LicenseRef-GPLv3-NC-1.0",
   "author": "whoiswei114514",
   "repository": "https://github.com/whoiswei114514/discratcher-win-burner-plugin",
   "description": "Windows native SCSI SPTI DVD-R DAO burn backend with ImgBurn-parity speed verification, Test Write bit clearing, and 64 KiB SPTI transfers (with IMAPI2 fallback).",

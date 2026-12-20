@@ -3,7 +3,7 @@ name = "discratcher-win-burner"
 version = "1.0.0"
 edition = "2021"
 description = "Windows Native SCSI SPTI DVD-R DAO burn backend plugin for Discratcher"
-license = "GPL-3.0-or-later"
+license-file = "LICENSE"
 
 [dependencies]
 base64 = "0.22"
