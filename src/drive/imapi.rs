@@ -610,6 +610,7 @@ struct Sink {
     refs: std::sync::atomic::AtomicU32,
     on_progress: Arc<dyn Fn(f64, &str) + Send + Sync>,
     reached: Arc<Reached>,
+    speed: std::sync::Mutex<super::SpeedMeter>,
 }
 
 /// How far the burn got, from the progress events: an error after the last sector is
@@ -622,8 +623,14 @@ struct Reached {
 }
 
 impl Sink {
-    fn new(on_progress: Arc<dyn Fn(f64, &str) + Send + Sync>, reached: Arc<Reached>) -> Box<Sink> {
-        Box::new(Sink { vtbl: &SINK_VTBL, refs: std::sync::atomic::AtomicU32::new(1), on_progress, reached })
+    fn new(on_progress: Arc<dyn Fn(f64, &str) + Send + Sync>, reached: Arc<Reached>, base_mb_s: f64) -> Box<Sink> {
+        Box::new(Sink {
+            vtbl: &SINK_VTBL,
+            refs: std::sync::atomic::AtomicU32::new(1),
+            on_progress,
+            reached,
+            speed: std::sync::Mutex::new(super::SpeedMeter::new(base_mb_s)),
+        })
     }
 }
 
@@ -725,7 +732,16 @@ unsafe extern "system" fn sink_invoke(
     trace(&format!("event: action={action}"));
     if total > 0 {
         let percent = (written as f64 * 100.0 / total as f64).clamp(0.0, 99.0);
-        (sink.on_progress)(percent, &action);
+        if action_code == Some(4) && written > 0 {
+            let msg = sink
+                .speed
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .format_phase(action, std::time::Instant::now(), written as u64 * 2048);
+            (sink.on_progress)(percent, &msg);
+        } else {
+            (sink.on_progress)(percent, action);
+        }
     }
     S_OK
 }
@@ -875,7 +891,12 @@ pub fn burn(
         last_lba: (-1).into(),
         sectors: 0.into(),
     });
-    let sink = Box::into_raw(Sink::new(reporter.clone(), reached.clone()));
+    let base_mb_s = if image_sectors <= 450_000 {
+        super::CD_1X_MB_S
+    } else {
+        super::DVD_1X_MB_S
+    };
+    let sink = Box::into_raw(Sink::new(reporter.clone(), reached.clone(), base_mb_s));
     advice(&format, unsafe { &*sink })?;
 
     let shared = Arc::new(format);

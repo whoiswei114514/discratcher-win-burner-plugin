@@ -1417,6 +1417,7 @@ fn burn_dvdr_dao(
     } else {
         let _prio = BurnThreadPriority::raise();
         let mut last_report = Instant::now() - Duration::from_secs(1);
+        let mut speed_meter = super::SpeedMeter::new(super::DVD_1X_MB_S);
         let mut lba = 0u32;
         let mut buf_cap_live = false;
         let mut cap_buf = AlignedBuffer::new_zeroed(12);
@@ -1518,9 +1519,11 @@ fn burn_dvdr_dao(
             let _ = recycle_tx.send(chunk);
             lba += blocks;
             if last_report.elapsed() >= Duration::from_millis(500) || lba >= reserve_sectors {
-                last_report = Instant::now();
+                let now = Instant::now();
+                last_report = now;
                 let pct = (lba as f64 * 99.0 / reserve_sectors as f64).clamp(0.0, 99.0);
-                on_progress(pct, "写入数据");
+                let msg = speed_meter.format_phase("写入数据", now, lba as u64 * 2048);
+                on_progress(pct, &msg);
             }
         }
         loop_res
@@ -1531,7 +1534,11 @@ fn burn_dvdr_dao(
     drop(recycle_tx);
     drop(rx);
     let _ = reader_thread.join();
-    write_res?;
+    if let Err(err) = write_res {
+        // Spin down the spindle cleanly so the drive doesn't race on a partial unfinalized disc.
+        let _ = lock.0.exec_with_timeout(&mmc::start_stop_unit(false), None, 10);
+        return Err(err);
+    }
 
     on_progress(99.0, "封盘");
     match lock.0.exec_with_timeout(&mmc::sync_cache(true), None, 60) {

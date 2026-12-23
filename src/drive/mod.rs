@@ -10,7 +10,58 @@ pub mod windows;
 
 use crate::media::Media;
 use serde::{Deserialize, Serialize};
+use std::collections::VecDeque;
 use std::sync::atomic::AtomicBool;
+use std::time::{Duration, Instant};
+
+pub(crate) const DVD_1X_MB_S: f64 = 1.385;
+pub(crate) const CD_1X_MB_S: f64 = 0.150;
+
+/// Sliding-window throughput meter for live burn speed reporting (`X.Xx (Y.Y MB/s)`).
+pub(crate) struct SpeedMeter {
+    window: Duration,
+    base_mb_s: f64,
+    samples: VecDeque<(Instant, u64)>,
+}
+
+impl SpeedMeter {
+    pub(crate) fn new(base_mb_s: f64) -> Self {
+        Self {
+            window: Duration::from_secs(3),
+            base_mb_s,
+            samples: VecDeque::with_capacity(16),
+        }
+    }
+
+    pub(crate) fn record(&mut self, now: Instant, bytes: u64) -> Option<(f64, f64)> {
+        self.samples.push_back((now, bytes));
+        while self.samples.len() > 2 {
+            let Some(&(oldest_t, _)) = self.samples.front() else {
+                break;
+            };
+            if now.saturating_duration_since(oldest_t) > self.window {
+                self.samples.pop_front();
+            } else {
+                break;
+            }
+        }
+        let &(t0, b0) = self.samples.front()?;
+        let dt = now.saturating_duration_since(t0).as_secs_f64();
+        if dt < 0.4 || bytes <= b0 {
+            return None;
+        }
+        let mb_s = (bytes - b0) as f64 / dt / 1_000_000.0;
+        let mult = mb_s / self.base_mb_s;
+        Some((mult, mb_s))
+    }
+
+    pub(crate) fn format_phase(&mut self, phase: &str, now: Instant, bytes: u64) -> String {
+        match self.record(now, bytes) {
+            Some((mult, mb_s)) => format!("{phase} · {mult:.1}x ({mb_s:.1} MB/s)"),
+            None => phase.to_string(),
+        }
+    }
+}
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -1242,5 +1293,39 @@ mod tests {
         }]);
         assert_eq!(v[0].image_sectors, 2_295_104);
         assert!(image_fits(v[0].image_sectors as u64, v[0].total_sectors as u64).is_ok());
+    }
+
+    #[test]
+    fn speed_meter_formats_dvd_cd_and_evicts_stale_window() {
+        let t0 = Instant::now();
+        let mut dvd = SpeedMeter::new(DVD_1X_MB_S);
+        assert_eq!(dvd.record(t0, 0), None);
+        assert_eq!(dvd.record(t0 + Duration::from_millis(200), 1_000_000), None);
+        assert_eq!(dvd.record(t0 + Duration::from_millis(600), 0), None);
+        assert_eq!(
+            dvd.format_phase("写入数据", t0 + Duration::from_millis(1000), 5_540_000),
+            "写入数据 · 4.0x (5.5 MB/s)"
+        );
+
+        let t1 = t0 + Duration::from_secs(5);
+        assert_eq!(
+            dvd.format_phase("写入数据", t1, 5_540_000 + 22_160_000),
+            "写入数据 · 4.0x (5.5 MB/s)"
+        );
+        // After >3s sliding window passes, older slow sample drops out and reports 8x.
+        let t2 = t1 + Duration::from_secs(1);
+        let t3 = t2 + Duration::from_secs(4);
+        let b1 = 5_540_000 + 22_160_000;
+        let b2 = b1 + 11_080_000;
+        let b3 = b2 + 44_320_000;
+        let _ = dvd.record(t2, b2);
+        assert_eq!(dvd.format_phase("写入数据", t3, b3), "写入数据 · 8.0x (11.1 MB/s)");
+
+        let mut cd = SpeedMeter::new(CD_1X_MB_S);
+        assert_eq!(cd.record(t0, 0), None);
+        assert_eq!(
+            cd.format_phase("写入数据", t0 + Duration::from_secs(1), 2_400_000),
+            "写入数据 · 16.0x (2.4 MB/s)"
+        );
     }
 }
