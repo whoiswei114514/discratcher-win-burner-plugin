@@ -28,6 +28,10 @@ whoiswei114514/discratcher-win-burner-plugin
 - **IMAPI2 无缝回退**：对 CD-R、DVD+R、DVD-RW 与 DVD+RW 自动使用 Windows IMAPI2 刻录，已写入的 RW 盘片会在刻录前先执行快速擦除。
 - **光驱刷新探测与协作取消**：提供 `刷新探测光驱（List Optical Drives (Fresh)）` 自定义动作，并支持通过标准输入 `"cancel"` 安全中止刻录。
 
+## MCP 自声明
+
+本插件遵循 [Discratcher PLUGIN_SPEC](https://github.com/whoiswei114514/Discratcher/blob/main/docs/PLUGIN_SPEC.zh-CN.md)，在 `discratcher-plugin.json` 中自声明刻录后端说明、`burnBackend` 参数与 `win_burner_list_drives` 工具，供 `discratcher-mcp-plugin` 零合并自动发现。
+
 ## 开源许可
 
 采用 `GPL-3.0-or-later` 许可（与 Discratcher 主程序一致），详见 [LICENSE](./LICENSE)。

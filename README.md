@@ -28,6 +28,10 @@ whoiswei114514/discratcher-win-burner-plugin
 - **Seamless IMAPI2 Fallback**: Automatically handles CD-R, DVD+R, DVD-RW, and DVD+RW media via Windows IMAPI2, including quick-erase for written RW discs.
 - **Drive Probe & Cooperative Cancellation**: Provides the `List Optical Drives (Fresh)` custom action and supports clean cancellation via `stdin` `"cancel"`.
 
+## MCP Self-Declaration
+
+This plugin self-declares its burn-backend description extension, `burnBackend` parameters, and `win_burner_list_drives` tool inside `discratcher-plugin.json` per [Discratcher PLUGIN_SPEC](https://github.com/whoiswei114514/Discratcher/blob/main/docs/PLUGIN_SPEC.md#d-mcp-declarative-mcp-support--zero-merge-extension-contract).
+
 ## License
 
 `GPL-3.0-or-later` (same as Discratcher) — see [LICENSE](./LICENSE).

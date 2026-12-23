@@ -3,7 +3,7 @@
   "id": "discratcher-win-burner",
   "name": "Windows Native SCSI Burner",
   "nameZh": "Windows 原生 SCSI 刻录后端",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "license": "LicenseRef-GPLv3-NC-1.0",
   "author": "whoiswei114514",
   "repository": "https://github.com/whoiswei114514/discratcher-win-burner-plugin",
@@ -45,5 +45,28 @@
     "supportsVerify": true,
     "supportsSpeed": true,
     "cancelSignal": "stdin"
+  },
+  "mcp": {
+    "toolExtensions": {
+      "discratcher_burn_design": {
+        "descriptionAppend": "Active Windows backend (discratcher-win-burner): direct SCSI SPTI DVD-R DAO with ImgBurn-parity speed verification, 0x5C buffer gating, 2,295,104-sector cap, and IMAPI2 fallback."
+      }
+    },
+    "parameters": {
+      "burnBackend": {
+        "maxDvdRSectors": 2295104,
+        "supportsVerify": true,
+        "supportsSpeed": true,
+        "mediaFallback": "IMAPI2"
+      }
+    },
+    "tools": [
+      {
+        "name": "win_burner_list_drives",
+        "description": "Freshly probe Windows optical drives and inserted disc media via discratcher-win-burner.",
+        "inputSchema": { "type": "object", "properties": {} },
+        "dispatch": { "kind": "pluginAction", "actionId": "list-drives", "timeoutSec": 30 }
+      }
+    ]
   }
 }
