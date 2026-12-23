@@ -1023,7 +1023,7 @@ pub fn probe_burn_setup(drive: &str, iso: &str, speed: u8) -> Result<String, Str
     let hr = unsafe { SHCreateStreamOnFileEx(wide.as_ptr(), 0, 0x80, 0, null_mut(), &mut stream_ptr) };
     let _stream = (hr >= 0 && !stream_ptr.is_null()).then(|| Object(stream_ptr));
     trace("setup: advice");
-    let sink = Box::into_raw(Sink::new(Arc::new(|_p: f64, _a: &str| {}), Arc::default()));
+    let sink = Box::into_raw(Sink::new(Arc::new(|_p: f64, _a: &str| {}), Arc::default(), super::DVD_1X_MB_S));
     let events = advice(&format, unsafe { &*sink });
     Ok(format!(
         "media_type={media} speed={sectors} listed={listed:?} current={current} verification={verification:?} supported={supported} media_ok={media_ok} stream_hr=0x{hr:08X} events={}",
@@ -1086,7 +1086,7 @@ pub fn probe(drive: &str) -> Result<String, String> {
     let free = format.number("FreeSectorsOnMedia").unwrap_or(0);
     // Attaching the event sink needs no media, so this part of the burn is checked here
     // rather than discovered halfway through a disc.
-    let sink = Sink::new(Arc::new(|_percent: f64, _phase: &str| {}), Arc::default());
+    let sink = Sink::new(Arc::new(|_percent: f64, _phase: &str| {}), Arc::default(), super::DVD_1X_MB_S);
     let events = match advice(&format, &sink) {
         Ok(()) => "ok".to_string(),
         Err(e) => e,
